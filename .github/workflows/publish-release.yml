@@ -1,0 +1,38 @@
+name: Publish Release Assets
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Release tag to publish
+        required: false
+        default: v1.0
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.release_tag || 'v1.0' }}
+    steps:
+      - name: Checkout chunk branch
+        uses: actions/checkout@v4
+        with:
+          ref: chunks
+
+      - name: Verify and reassemble archives
+        run: python3 scripts/reassemble.py
+
+      - name: Upload release assets
+        run: |
+          set -euo pipefail
+          ls -lh /tmp/Oxy_project_v1.0.zip /tmp/GalaxyAI_A55.zip
+          gh release upload "$TAG" /tmp/Oxy_project_v1.0.zip --clobber
+          gh release upload "$TAG" /tmp/GalaxyAI_A55.zip --clobber
+
+      - name: Publish pre-release
+        run: gh release edit "$TAG" --draft=false --prerelease
